@@ -13,6 +13,7 @@ data class AgentConfig(
     val contextWindowWarningThreshold: Double = 0.8,
     val inputTokenRate: Double = 0.15 / 1_000_000,
     val outputTokenRate: Double = 0.60 / 1_000_000,
+    val agentsMdPath: String = "",
 )
 
 @Serializable

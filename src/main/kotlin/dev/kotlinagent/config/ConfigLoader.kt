@@ -84,6 +84,7 @@ object ConfigLoader {
                     local.outputTokenRate,
                     default = default.outputTokenRate,
                 ),
+            agentsMdPath = pickString(global.agentsMdPath, project.agentsMdPath, local.agentsMdPath),
         )
     }
 

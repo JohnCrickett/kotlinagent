@@ -19,3 +19,5 @@
 - `PermissionChecker` in `dev.kotlinagent.tool` — takes `AgentConfig` and `headless` flag; returns `PermissionResult` (ALLOWED, DENIED, PROMPT)
 - `SessionRunner` accepts `headless: Boolean` and `permissionPrompter: (String, JsonObject) -> Boolean` for permission integration
 - Permission modes in config: `"allow"`, `"deny"`, `"ask"` — unknown tools default to PROMPT
+- `AgentsMdLoader` in `dev.kotlinagent.config` — loads AGENTS.md from working directory or config override path
+- `SessionRunner` accepts `agentsMdContent: String?` — injected as first user message with "Project instructions from AGENTS.md:" prefix

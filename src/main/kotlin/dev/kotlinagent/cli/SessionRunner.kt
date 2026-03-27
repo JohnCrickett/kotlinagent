@@ -27,11 +27,27 @@ class SessionRunner(
         ),
     private val headless: Boolean = false,
     private val permissionPrompter: (toolName: String, arguments: JsonObject) -> Boolean = { _, _ -> true },
+    private val agentsMdContent: String? = null,
 ) {
     private val conversationHistory = mutableListOf<Message>()
+    private var agentsMdInjected = false
     private val permissionChecker = PermissionChecker(config, headless)
 
+    private fun injectAgentsMd() {
+        if (!agentsMdInjected && agentsMdContent != null) {
+            conversationHistory.add(
+                0,
+                Message(
+                    role = Role.USER,
+                    content = "Project instructions from AGENTS.md:\n\n$agentsMdContent",
+                ),
+            )
+            agentsMdInjected = true
+        }
+    }
+
     suspend fun runHeadless(prompt: String) {
+        injectAgentsMd()
         conversationHistory.add(Message(role = Role.USER, content = prompt))
 
         while (true) {
@@ -48,6 +64,7 @@ class SessionRunner(
     }
 
     suspend fun runInteractive(inputReader: () -> String?) {
+        injectAgentsMd()
         while (true) {
             val input = inputReader() ?: break
             if (input.isBlank()) continue

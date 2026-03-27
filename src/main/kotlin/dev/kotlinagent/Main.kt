@@ -2,6 +2,7 @@ package dev.kotlinagent
 
 import dev.kotlinagent.cli.CliOptions
 import dev.kotlinagent.cli.SessionRunner
+import dev.kotlinagent.config.AgentsMdLoader
 import dev.kotlinagent.config.ConfigLoader
 import dev.kotlinagent.llm.GeminiClient
 import dev.kotlinagent.tool.BashTool
@@ -35,6 +36,11 @@ fun main(args: Array<String>) {
             register(GrepTool())
         }
 
+    val agentsMdContent =
+        AgentsMdLoader.load(
+            configOverridePath = config.agentsMdPath.ifEmpty { null },
+        )
+
     val llmClient = GeminiClient(config)
     val runner =
         SessionRunner(
@@ -47,6 +53,7 @@ fun main(args: Array<String>) {
                 val answer = readlnOrNull()?.trim()?.lowercase()
                 answer == "y" || answer == "yes"
             },
+            agentsMdContent = agentsMdContent,
         )
 
     runBlocking {
