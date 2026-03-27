@@ -9,6 +9,7 @@ import dev.kotlinagent.llm.ToolCall
 import dev.kotlinagent.llm.ToolCallContent
 import dev.kotlinagent.llm.ToolResponseContent
 import dev.kotlinagent.session.SessionStore
+import dev.kotlinagent.skill.SkillLoader
 import dev.kotlinagent.tool.PermissionChecker
 import dev.kotlinagent.tool.PermissionResult
 import dev.kotlinagent.tool.ToolRegistry
@@ -32,6 +33,7 @@ class SessionRunner(
     private val agentsMdContent: String? = null,
     private val sessionStore: SessionStore? = null,
     private val resumeSessionId: String? = null,
+    private val skillLoader: SkillLoader? = null,
 ) {
     private val conversationHistory = mutableListOf<Message>()
     private var agentsMdInjected = false
@@ -42,6 +44,15 @@ class SessionRunner(
             thresholdPercentage = config.contextWindowWarningThreshold,
             llmClient = llmClient,
         )
+
+    private fun effectiveSystemPrompt(): String {
+        val skillList = skillLoader?.formatSkillList() ?: ""
+        return if (skillList.isNotEmpty()) {
+            "$systemPrompt\n\nAvailable skills:\n$skillList"
+        } else {
+            systemPrompt
+        }
+    }
 
     init {
         if (resumeSessionId != null && sessionStore != null) {
@@ -71,7 +82,7 @@ class SessionRunner(
 
         while (true) {
             compressIfNeeded()
-            val response = llmClient.generateContent(conversationHistory, systemPrompt, toolRegistry)
+            val response = llmClient.generateContent(conversationHistory, effectiveSystemPrompt(), toolRegistry)
             tokenTracker.recordUsage(response.usageMetadata)
 
             if (response.toolCalls.isEmpty()) {
@@ -92,12 +103,27 @@ class SessionRunner(
             val trimmed = input.trim().lowercase()
             if (trimmed in listOf("exit", "/exit", "/quit")) break
 
-            conversationHistory.add(Message(role = Role.USER, content = input))
+            // Handle skill invocation
+            if (trimmed.startsWith("/") && skillLoader != null) {
+                val skillName = trimmed.removePrefix("/")
+                val skill = skillLoader.getSkill(skillName)
+                if (skill != null) {
+                    conversationHistory.add(Message(role = Role.USER, content = skill.prompt))
+                } else {
+                    outputWriter("Unknown skill: /$skillName\n")
+                    continue
+                }
+            } else if (trimmed.startsWith("/") && skillLoader == null) {
+                outputWriter("Unknown skill: $trimmed\n")
+                continue
+            } else {
+                conversationHistory.add(Message(role = Role.USER, content = input))
+            }
 
             // Agentic loop: keep calling LLM until it returns text without tool calls
             while (true) {
                 compressIfNeeded()
-                val chunks = llmClient.streamGenerateContent(conversationHistory, systemPrompt, toolRegistry).toList()
+                val chunks = llmClient.streamGenerateContent(conversationHistory, effectiveSystemPrompt(), toolRegistry).toList()
                 val fullText = StringBuilder()
                 val allToolCalls = mutableListOf<ToolCall>()
 

@@ -197,6 +197,7 @@ class FakeLlmClient(
     private val responseProvider: (() -> LlmResponse)? = null,
 ) : LlmClient {
     val calls = mutableListOf<List<Message>>()
+    val systemPrompts = mutableListOf<String?>()
 
     override suspend fun generateContent(
         messages: List<Message>,
@@ -204,6 +205,7 @@ class FakeLlmClient(
         toolRegistry: dev.kotlinagent.tool.ToolRegistry?,
     ): LlmResponse {
         calls.add(messages.toList())
+        systemPrompts.add(systemPrompt)
         return responseProvider?.invoke() ?: response!!
     }
 
@@ -213,6 +215,7 @@ class FakeLlmClient(
         toolRegistry: dev.kotlinagent.tool.ToolRegistry?,
     ): Flow<LlmResponse> {
         calls.add(messages.toList())
+        systemPrompts.add(systemPrompt)
         val resp = responseProvider?.invoke() ?: response!!
         return flowOf(resp)
     }

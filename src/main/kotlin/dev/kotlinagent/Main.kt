@@ -6,6 +6,7 @@ import dev.kotlinagent.config.AgentsMdLoader
 import dev.kotlinagent.config.ConfigLoader
 import dev.kotlinagent.llm.GeminiClient
 import dev.kotlinagent.session.SessionStore
+import dev.kotlinagent.skill.SkillLoader
 import dev.kotlinagent.tool.BashTool
 import dev.kotlinagent.tool.FileEditTool
 import dev.kotlinagent.tool.FileReadTool
@@ -47,6 +48,15 @@ fun main(args: Array<String>) {
             Path.of(System.getProperty("user.home"), ".agent", "sessions"),
         )
 
+    val defaultSkillsDir = Path.of(".agent", "skills")
+    val additionalSkillDirs = config.skillDirectories.map { Path.of(it) }
+    val skillLoader =
+        SkillLoader(
+            defaultSkillsDir = defaultSkillsDir,
+            additionalDirs = additionalSkillDirs,
+        )
+    skillLoader.discoverSkills()
+
     val llmClient = GeminiClient(config)
     val runner =
         SessionRunner(
@@ -62,6 +72,7 @@ fun main(args: Array<String>) {
             agentsMdContent = agentsMdContent,
             sessionStore = sessionStore,
             resumeSessionId = opts.resumeSessionId,
+            skillLoader = skillLoader,
         )
 
     runBlocking {

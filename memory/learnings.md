@@ -30,3 +30,7 @@
 - `SessionRunner` calls `compressIfNeeded()` before each LLM call (both headless and interactive agentic loops)
 - Config already has `contextWindowMax` (128k) and `contextWindowWarningThreshold` (0.8) in `AgentConfig`
 - ktlint: comments cannot be inline in `value_argument_list` — must be on separate line above
+- `SkillLoader` in `dev.kotlinagent.skill` — discovers skills from `.agent/skills/` and additional configured directories; each skill is a directory with `prompt.md`
+- `SessionRunner` accepts optional `skillLoader: SkillLoader?` — handles `/skillname` commands in interactive mode, injects skill prompt into conversation, includes skill list in system prompt
+- `AgentConfig.skillDirectories` provides additional skill directory paths
+- `FakeLlmClient` captures `systemPrompts` list alongside `calls` for testing system prompt content
