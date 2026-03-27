@@ -2,6 +2,7 @@ package dev.kotlinagent.llm
 
 import dev.kotlinagent.cli.LlmClient
 import dev.kotlinagent.config.AgentConfig
+import dev.kotlinagent.tool.ToolRegistry
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -19,7 +20,12 @@ class GeminiClient(
     private val config: AgentConfig,
     engine: HttpClientEngine? = null,
 ) : LlmClient {
-    private val json = Json { ignoreUnknownKeys = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+            explicitNulls = false
+        }
 
     private val httpClient: HttpClient =
         if (engine != null) {
@@ -41,8 +47,9 @@ class GeminiClient(
     override suspend fun generateContent(
         messages: List<Message>,
         systemPrompt: String?,
+        toolRegistry: ToolRegistry?,
     ): LlmResponse {
-        val request = buildRequest(messages, systemPrompt)
+        val request = buildRequest(messages, systemPrompt, toolRegistry)
         val url = "$baseUrl/${config.model}:generateContent?key=${config.apiKey}"
 
         val response =
@@ -65,9 +72,10 @@ class GeminiClient(
     override fun streamGenerateContent(
         messages: List<Message>,
         systemPrompt: String?,
+        toolRegistry: ToolRegistry?,
     ): Flow<LlmResponse> =
         flow {
-            val request = buildRequest(messages, systemPrompt)
+            val request = buildRequest(messages, systemPrompt, toolRegistry)
             val url = "$baseUrl/${config.model}:streamGenerateContent?key=${config.apiKey}&alt=sse"
 
             val response =
@@ -95,16 +103,36 @@ class GeminiClient(
                 }
         }
 
-    private fun buildRequest(
+    internal fun buildRequest(
         messages: List<Message>,
         systemPrompt: String?,
+        toolRegistry: ToolRegistry? = null,
     ): GeminiRequest {
         val contents =
             messages.map { msg ->
-                GeminiContent(
-                    role = msg.role.toApi(),
-                    parts = listOf(GeminiPart(text = msg.content)),
-                )
+                val parts = mutableListOf<GeminiPart>()
+
+                if (msg.content.isNotEmpty()) {
+                    parts.add(GeminiPart(text = msg.content))
+                }
+
+                msg.toolCalls.forEach { tc ->
+                    parts.add(
+                        GeminiPart(
+                            functionCall = GeminiFunctionCall(name = tc.name, args = tc.arguments),
+                        ),
+                    )
+                }
+
+                msg.toolResponses.forEach { tr ->
+                    parts.add(
+                        GeminiPart(
+                            functionResponse = GeminiFunctionResponse(name = tr.name, response = tr.response),
+                        ),
+                    )
+                }
+
+                GeminiContent(role = msg.role.toApi(), parts = parts)
             }
 
         val systemInstruction =
@@ -112,24 +140,66 @@ class GeminiClient(
                 GeminiContent(parts = listOf(GeminiPart(text = it)))
             }
 
+        val tools = buildToolDeclarations(toolRegistry)
+
         return GeminiRequest(
             contents = contents,
             systemInstruction = systemInstruction,
+            tools = tools,
         )
     }
 
+    private fun buildToolDeclarations(toolRegistry: ToolRegistry?): List<GeminiToolDeclaration>? {
+        if (toolRegistry == null) return null
+        val allTools = toolRegistry.all()
+        if (allTools.isEmpty()) return null
+
+        val declarations =
+            allTools.map { tool ->
+                val schema =
+                    if (tool.parameters.properties.isNotEmpty()) {
+                        GeminiSchema(
+                            type = "object",
+                            properties =
+                                tool.parameters.properties.mapValues { (_, prop) ->
+                                    GeminiPropertySchema(
+                                        type = prop.type,
+                                        description = prop.description,
+                                        enum = prop.enum,
+                                    )
+                                },
+                            required = tool.parameters.required,
+                        )
+                    } else {
+                        null
+                    }
+
+                GeminiFunctionDeclaration(
+                    name = tool.name,
+                    description = tool.description,
+                    parameters = schema,
+                )
+            }
+
+        return listOf(GeminiToolDeclaration(functionDeclarations = declarations))
+    }
+
     private fun toLlmResponse(response: GeminiResponse): LlmResponse {
-        val text =
-            response.candidates
-                .firstOrNull()
-                ?.content
-                ?.parts
-                ?.mapNotNull { it.text }
-                ?.joinToString("") ?: ""
+        val parts = response.candidates.firstOrNull()?.content?.parts ?: emptyList()
+
+        val text = parts.mapNotNull { it.text }.joinToString("")
+
+        val toolCalls =
+            parts.mapNotNull { part ->
+                part.functionCall?.let { fc ->
+                    ToolCall(name = fc.name, arguments = fc.args)
+                }
+            }
 
         return LlmResponse(
             text = text,
             usageMetadata = response.usageMetadata,
+            toolCalls = toolCalls,
         )
     }
 }

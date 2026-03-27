@@ -6,7 +6,7 @@
 | [x] 02 | Configuration Hierarchy (global/project/local) | [task-02-configuration.md](../specs/task-02-configuration.md) | REQ-CFG-001, REQ-CFG-002, REQ-CFG-003 |
 | [x] 03 | LLM Integration (Gemini API + streaming) | [task-03-llm-integration.md](../specs/task-03-llm-integration.md) | REQ-LLM-001, REQ-LLM-002, REQ-LLM-004 |
 | [x] 04 | CLI Interface (REPL + headless mode) | [task-04-cli-interface.md](../specs/task-04-cli-interface.md) | REQ-CLI-001, REQ-CLI-002, REQ-CLI-003, REQ-CLI-004 |
-| [ ] 05 | Tool Calling Framework (registry + dispatch) | [task-05-tool-framework.md](../specs/task-05-tool-framework.md) | REQ-TOOL-001 |
+| [x] 05 | Tool Calling Framework (registry + dispatch) | [task-05-tool-framework.md](../specs/task-05-tool-framework.md) | REQ-TOOL-001 |
 | [ ] 06 | File Read and Edit Tools | [task-06-file-tools.md](../specs/task-06-file-tools.md) | REQ-TOOL-002, REQ-TOOL-004, REQ-TOOL-005 |
 | [ ] 07 | Bash/Shell Tool | [task-07-bash-tool.md](../specs/task-07-bash-tool.md) | REQ-TOOL-002, REQ-TOOL-003 |
 | [ ] 08 | Glob and Grep Tools | [task-08-search-tools.md](../specs/task-08-search-tools.md) | REQ-TOOL-002, REQ-TOOL-006, REQ-TOOL-007, REQ-SEARCH-001, REQ-SEARCH-002 |

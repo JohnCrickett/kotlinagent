@@ -201,6 +201,7 @@ class FakeLlmClient(
     override suspend fun generateContent(
         messages: List<Message>,
         systemPrompt: String?,
+        toolRegistry: dev.kotlinagent.tool.ToolRegistry?,
     ): LlmResponse {
         calls.add(messages.toList())
         return responseProvider?.invoke() ?: response!!
@@ -209,6 +210,7 @@ class FakeLlmClient(
     override fun streamGenerateContent(
         messages: List<Message>,
         systemPrompt: String?,
+        toolRegistry: dev.kotlinagent.tool.ToolRegistry?,
     ): Flow<LlmResponse> {
         calls.add(messages.toList())
         val resp = responseProvider?.invoke() ?: response!!

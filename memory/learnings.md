@@ -10,3 +10,9 @@
 - `LlmClient` interface in `dev.kotlinagent.cli` package — `GeminiClient` implements it; use for testability with `FakeLlmClient`
 - `SessionRunner` accepts `inputReader: () -> String?` and `outputWriter: (String) -> Unit` for testability
 - Kotlin: overriding functions cannot specify default parameter values — defaults must be on the interface
+- GeminiClient Json config: `encodeDefaults = true` + `explicitNulls = false` — ensures schema fields like `type` are serialized while null optional fields are omitted
+- Tool framework: `Tool` interface and `ToolRegistry` in `dev.kotlinagent.tool` package
+- Gemini function calling: `functionCall` and `functionResponse` parts in `GeminiPart`; tool declarations via `GeminiToolDeclaration` wrapping `GeminiFunctionDeclaration` list
+- `Message` supports `toolCalls: List<ToolCallContent>` and `toolResponses: List<ToolResponseContent>` for multi-turn tool use
+- `LlmResponse.toolCalls` contains parsed `ToolCall` objects from Gemini `functionCall` parts
+- `LlmClient.generateContent` and `streamGenerateContent` accept optional `ToolRegistry` parameter
