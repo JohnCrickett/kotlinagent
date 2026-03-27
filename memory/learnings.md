@@ -16,3 +16,6 @@
 - `Message` supports `toolCalls: List<ToolCallContent>` and `toolResponses: List<ToolResponseContent>` for multi-turn tool use
 - `LlmResponse.toolCalls` contains parsed `ToolCall` objects from Gemini `functionCall` parts
 - `LlmClient.generateContent` and `streamGenerateContent` accept optional `ToolRegistry` parameter
+- `PermissionChecker` in `dev.kotlinagent.tool` — takes `AgentConfig` and `headless` flag; returns `PermissionResult` (ALLOWED, DENIED, PROMPT)
+- `SessionRunner` accepts `headless: Boolean` and `permissionPrompter: (String, JsonObject) -> Boolean` for permission integration
+- Permission modes in config: `"allow"`, `"deny"`, `"ask"` — unknown tools default to PROMPT

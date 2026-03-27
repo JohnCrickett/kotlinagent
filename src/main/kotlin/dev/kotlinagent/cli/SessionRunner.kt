@@ -7,6 +7,8 @@ import dev.kotlinagent.llm.TokenTracker
 import dev.kotlinagent.llm.ToolCall
 import dev.kotlinagent.llm.ToolCallContent
 import dev.kotlinagent.llm.ToolResponseContent
+import dev.kotlinagent.tool.PermissionChecker
+import dev.kotlinagent.tool.PermissionResult
 import dev.kotlinagent.tool.ToolRegistry
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.json.JsonObject
@@ -23,8 +25,11 @@ class SessionRunner(
             inputTokenRate = config.inputTokenRate,
             outputTokenRate = config.outputTokenRate,
         ),
+    private val headless: Boolean = false,
+    private val permissionPrompter: (toolName: String, arguments: JsonObject) -> Boolean = { _, _ -> true },
 ) {
     private val conversationHistory = mutableListOf<Message>()
+    private val permissionChecker = PermissionChecker(config, headless)
 
     suspend fun runHeadless(prompt: String) {
         conversationHistory.add(Message(role = Role.USER, content = prompt))
@@ -91,23 +96,11 @@ class SessionRunner(
             ),
         )
 
-        // Execute each tool and collect responses
+        // Execute each tool and collect responses (with permission checks)
         val toolResponses =
             toolCalls.map { tc ->
                 val tool = toolRegistry.get(tc.name)
-                if (tool != null) {
-                    val result = tool.execute(tc.arguments)
-                    ToolResponseContent(
-                        name = tc.name,
-                        response =
-                            JsonObject(
-                                mapOf(
-                                    "output" to JsonPrimitive(result.output),
-                                    "isError" to JsonPrimitive(result.isError),
-                                ),
-                            ),
-                    )
-                } else {
+                if (tool == null) {
                     ToolResponseContent(
                         name = tc.name,
                         response =
@@ -117,6 +110,59 @@ class SessionRunner(
                                 ),
                             ),
                     )
+                } else {
+                    when (permissionChecker.check(tc.name)) {
+                        PermissionResult.DENIED -> {
+                            ToolResponseContent(
+                                name = tc.name,
+                                response =
+                                    JsonObject(
+                                        mapOf(
+                                            "error" to JsonPrimitive("Permission denied: tool '${tc.name}' is not allowed"),
+                                        ),
+                                    ),
+                            )
+                        }
+                        PermissionResult.PROMPT -> {
+                            val approved = permissionPrompter(tc.name, tc.arguments)
+                            if (approved) {
+                                val result = tool.execute(tc.arguments)
+                                ToolResponseContent(
+                                    name = tc.name,
+                                    response =
+                                        JsonObject(
+                                            mapOf(
+                                                "output" to JsonPrimitive(result.output),
+                                                "isError" to JsonPrimitive(result.isError),
+                                            ),
+                                        ),
+                                )
+                            } else {
+                                ToolResponseContent(
+                                    name = tc.name,
+                                    response =
+                                        JsonObject(
+                                            mapOf(
+                                                "error" to JsonPrimitive("Permission denied: user rejected tool '${tc.name}'"),
+                                            ),
+                                        ),
+                                )
+                            }
+                        }
+                        PermissionResult.ALLOWED -> {
+                            val result = tool.execute(tc.arguments)
+                            ToolResponseContent(
+                                name = tc.name,
+                                response =
+                                    JsonObject(
+                                        mapOf(
+                                            "output" to JsonPrimitive(result.output),
+                                            "isError" to JsonPrimitive(result.isError),
+                                        ),
+                                    ),
+                            )
+                        }
+                    }
                 }
             }
 

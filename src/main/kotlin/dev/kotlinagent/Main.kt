@@ -36,7 +36,18 @@ fun main(args: Array<String>) {
         }
 
     val llmClient = GeminiClient(config)
-    val runner = SessionRunner(config = config, llmClient = llmClient, toolRegistry = toolRegistry)
+    val runner =
+        SessionRunner(
+            config = config,
+            llmClient = llmClient,
+            toolRegistry = toolRegistry,
+            headless = opts.headless,
+            permissionPrompter = { toolName, arguments ->
+                print("Allow tool '$toolName' with arguments $arguments? [y/N] ")
+                val answer = readlnOrNull()?.trim()?.lowercase()
+                answer == "y" || answer == "yes"
+            },
+        )
 
     runBlocking {
         if (opts.headless) {

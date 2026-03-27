@@ -11,7 +11,7 @@
 | [x] 07 | Bash/Shell Tool | [task-07-bash-tool.md](../specs/task-07-bash-tool.md) | REQ-TOOL-002, REQ-TOOL-003 |
 | [x] 08 | Glob and Grep Tools | [task-08-search-tools.md](../specs/task-08-search-tools.md) | REQ-TOOL-002, REQ-TOOL-006, REQ-TOOL-007, REQ-SEARCH-001, REQ-SEARCH-002 |
 | [x] 09 | Token and Cost Tracking | [task-09-token-tracking.md](../specs/task-09-token-tracking.md) | REQ-LLM-003, REQ-COST-001, REQ-COST-002 |
-| [ ] 10 | Permission System | [task-10-permissions.md](../specs/task-10-permissions.md) | REQ-PERM-001, REQ-PERM-002, REQ-PERM-003, REQ-PERM-004 |
+| [x] 10 | Permission System | [task-10-permissions.md](../specs/task-10-permissions.md) | REQ-PERM-001, REQ-PERM-002, REQ-PERM-003, REQ-PERM-004 |
 | [ ] 11 | AGENTS.md Support | [task-11-agents-md.md](../specs/task-11-agents-md.md) | REQ-AGENTS-001, REQ-AGENTS-002 |
 | [ ] 12 | Conversation History | [task-12-conversation-history.md](../specs/task-12-conversation-history.md) | REQ-HIST-001, REQ-HIST-002, REQ-HIST-003 |
 | [ ] 13 | Context Window Management | [task-13-context-management.md](../specs/task-13-context-management.md) | REQ-CTX-001, REQ-CTX-002, REQ-CTX-003 |
