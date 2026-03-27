@@ -25,3 +25,8 @@
 - `SessionRunner` accepts `sessionStore: SessionStore?` and `resumeSessionId: String?` — auto-saves on exit, restores history on resume
 - Sessions stored at `~/.agent/sessions/` with UUID-based filenames; each file contains `SessionData` (id, timestamp, messages)
 - `LlmClient` interface uses `String?` for `systemPrompt` — overriding implementations must match nullable signature
+- `ContextManager` in `dev.kotlinagent.llm` — estimates tokens (~4 chars/token), detects threshold, compresses via LLM summarization
+- `ContextManager` preserves: AGENTS.md first message, trailing tool call/response pairs, most recent user message; replaces middle messages with `[Summary of prior conversation]`
+- `SessionRunner` calls `compressIfNeeded()` before each LLM call (both headless and interactive agentic loops)
+- Config already has `contextWindowMax` (128k) and `contextWindowWarningThreshold` (0.8) in `AgentConfig`
+- ktlint: comments cannot be inline in `value_argument_list` — must be on separate line above

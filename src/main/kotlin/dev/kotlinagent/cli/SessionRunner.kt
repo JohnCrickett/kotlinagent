@@ -1,6 +1,7 @@
 package dev.kotlinagent.cli
 
 import dev.kotlinagent.config.AgentConfig
+import dev.kotlinagent.llm.ContextManager
 import dev.kotlinagent.llm.Message
 import dev.kotlinagent.llm.Role
 import dev.kotlinagent.llm.TokenTracker
@@ -35,6 +36,12 @@ class SessionRunner(
     private val conversationHistory = mutableListOf<Message>()
     private var agentsMdInjected = false
     private val permissionChecker = PermissionChecker(config, headless)
+    private val contextManager =
+        ContextManager(
+            contextWindowMax = config.contextWindowMax,
+            thresholdPercentage = config.contextWindowWarningThreshold,
+            llmClient = llmClient,
+        )
 
     init {
         if (resumeSessionId != null && sessionStore != null) {
@@ -63,6 +70,7 @@ class SessionRunner(
         conversationHistory.add(Message(role = Role.USER, content = prompt))
 
         while (true) {
+            compressIfNeeded()
             val response = llmClient.generateContent(conversationHistory, systemPrompt, toolRegistry)
             tokenTracker.recordUsage(response.usageMetadata)
 
@@ -88,6 +96,7 @@ class SessionRunner(
 
             // Agentic loop: keep calling LLM until it returns text without tool calls
             while (true) {
+                compressIfNeeded()
                 val chunks = llmClient.streamGenerateContent(conversationHistory, systemPrompt, toolRegistry).toList()
                 val fullText = StringBuilder()
                 val allToolCalls = mutableListOf<ToolCall>()
@@ -113,6 +122,14 @@ class SessionRunner(
             outputWriter(tokenTracker.formatSessionStats(config.model) + "\n")
         }
         saveSession()
+    }
+
+    private suspend fun compressIfNeeded() {
+        if (contextManager.needsCompression(conversationHistory, systemPrompt)) {
+            val compressed = contextManager.compress(conversationHistory)
+            conversationHistory.clear()
+            conversationHistory.addAll(compressed)
+        }
     }
 
     private fun saveSession() {
