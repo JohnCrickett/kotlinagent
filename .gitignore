@@ -32,3 +32,6 @@ replay_pid*
 
 # Manual testing folder
 playground/
+
+# Claude Worktrees
+.claude/worktrees

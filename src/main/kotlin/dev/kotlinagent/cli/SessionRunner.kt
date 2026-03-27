@@ -4,12 +4,18 @@ import dev.kotlinagent.config.AgentConfig
 import dev.kotlinagent.llm.Message
 import dev.kotlinagent.llm.Role
 import dev.kotlinagent.llm.TokenTracker
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.onEach
+import dev.kotlinagent.llm.ToolCall
+import dev.kotlinagent.llm.ToolCallContent
+import dev.kotlinagent.llm.ToolResponseContent
+import dev.kotlinagent.tool.ToolRegistry
+import kotlinx.coroutines.flow.toList
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class SessionRunner(
     private val config: AgentConfig,
     private val llmClient: LlmClient,
+    private val toolRegistry: ToolRegistry = ToolRegistry(),
     private val outputWriter: (String) -> Unit = { print(it) },
     private val systemPrompt: String = "You are a helpful coding assistant.",
     val tokenTracker: TokenTracker =
@@ -23,10 +29,17 @@ class SessionRunner(
     suspend fun runHeadless(prompt: String) {
         conversationHistory.add(Message(role = Role.USER, content = prompt))
 
-        val response = llmClient.generateContent(conversationHistory, systemPrompt)
-        outputWriter(response.text)
+        while (true) {
+            val response = llmClient.generateContent(conversationHistory, systemPrompt, toolRegistry)
+            tokenTracker.recordUsage(response.usageMetadata)
 
-        tokenTracker.recordUsage(response.usageMetadata)
+            if (response.toolCalls.isEmpty()) {
+                outputWriter(response.text)
+                break
+            }
+
+            executeToolCalls(response.toolCalls)
+        }
     }
 
     suspend fun runInteractive(inputReader: () -> String?) {
@@ -38,19 +51,81 @@ class SessionRunner(
 
             conversationHistory.add(Message(role = Role.USER, content = input))
 
-            val fullResponse = StringBuilder()
-            llmClient.streamGenerateContent(conversationHistory, systemPrompt)
-                .onEach { chunk ->
-                    outputWriter(chunk.text)
-                    fullResponse.append(chunk.text)
+            // Agentic loop: keep calling LLM until it returns text without tool calls
+            while (true) {
+                val chunks = llmClient.streamGenerateContent(conversationHistory, systemPrompt, toolRegistry).toList()
+                val fullText = StringBuilder()
+                val allToolCalls = mutableListOf<ToolCall>()
+
+                for (chunk in chunks) {
+                    if (chunk.text.isNotEmpty()) {
+                        outputWriter(chunk.text)
+                        fullText.append(chunk.text)
+                    }
+                    allToolCalls.addAll(chunk.toolCalls)
                     tokenTracker.recordUsage(chunk.usageMetadata)
                 }
-                .collect()
 
-            outputWriter("\n")
-            conversationHistory.add(Message(role = Role.MODEL, content = fullResponse.toString()))
+                if (allToolCalls.isEmpty()) {
+                    outputWriter("\n")
+                    conversationHistory.add(Message(role = Role.MODEL, content = fullText.toString()))
+                    break
+                }
+
+                executeToolCalls(allToolCalls)
+            }
 
             outputWriter(tokenTracker.formatSessionStats(config.model) + "\n")
         }
+    }
+
+    private suspend fun executeToolCalls(toolCalls: List<ToolCall>) {
+        // Add model message with tool calls to history
+        conversationHistory.add(
+            Message(
+                role = Role.MODEL,
+                toolCalls =
+                    toolCalls.map { tc ->
+                        ToolCallContent(name = tc.name, arguments = tc.arguments)
+                    },
+            ),
+        )
+
+        // Execute each tool and collect responses
+        val toolResponses =
+            toolCalls.map { tc ->
+                val tool = toolRegistry.get(tc.name)
+                if (tool != null) {
+                    val result = tool.execute(tc.arguments)
+                    ToolResponseContent(
+                        name = tc.name,
+                        response =
+                            JsonObject(
+                                mapOf(
+                                    "output" to JsonPrimitive(result.output),
+                                    "isError" to JsonPrimitive(result.isError),
+                                ),
+                            ),
+                    )
+                } else {
+                    ToolResponseContent(
+                        name = tc.name,
+                        response =
+                            JsonObject(
+                                mapOf(
+                                    "error" to JsonPrimitive("Unknown tool: ${tc.name}"),
+                                ),
+                            ),
+                    )
+                }
+            }
+
+        // Add tool responses to history
+        conversationHistory.add(
+            Message(
+                role = Role.USER,
+                toolResponses = toolResponses,
+            ),
+        )
     }
 }

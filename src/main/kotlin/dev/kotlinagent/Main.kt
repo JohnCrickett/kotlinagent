@@ -4,6 +4,12 @@ import dev.kotlinagent.cli.CliOptions
 import dev.kotlinagent.cli.SessionRunner
 import dev.kotlinagent.config.ConfigLoader
 import dev.kotlinagent.llm.GeminiClient
+import dev.kotlinagent.tool.BashTool
+import dev.kotlinagent.tool.FileEditTool
+import dev.kotlinagent.tool.FileReadTool
+import dev.kotlinagent.tool.GlobTool
+import dev.kotlinagent.tool.GrepTool
+import dev.kotlinagent.tool.ToolRegistry
 import kotlinx.coroutines.runBlocking
 import org.jline.reader.EndOfFileException
 import org.jline.reader.LineReaderBuilder
@@ -20,8 +26,17 @@ fun main(args: Array<String>) {
             ConfigLoader.loadAndMerge()
         }
 
+    val toolRegistry =
+        ToolRegistry().apply {
+            register(BashTool())
+            register(FileReadTool())
+            register(FileEditTool())
+            register(GlobTool())
+            register(GrepTool())
+        }
+
     val llmClient = GeminiClient(config)
-    val runner = SessionRunner(config = config, llmClient = llmClient)
+    val runner = SessionRunner(config = config, llmClient = llmClient, toolRegistry = toolRegistry)
 
     runBlocking {
         if (opts.headless) {
