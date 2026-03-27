@@ -3,7 +3,7 @@
 | Task | Description | Spec | Requirements |
 |------|-------------|------|--------------|
 | [x] 01 | Project Setup (Gradle, Kotlin, dependencies) | [task-01-project-setup.md](../specs/task-01-project-setup.md) | REQ-LLM-001 |
-| [ ] 02 | Configuration Hierarchy (global/project/local) | [task-02-configuration.md](../specs/task-02-configuration.md) | REQ-CFG-001, REQ-CFG-002, REQ-CFG-003 |
+| [x] 02 | Configuration Hierarchy (global/project/local) | [task-02-configuration.md](../specs/task-02-configuration.md) | REQ-CFG-001, REQ-CFG-002, REQ-CFG-003 |
 | [ ] 03 | LLM Integration (Gemini API + streaming) | [task-03-llm-integration.md](../specs/task-03-llm-integration.md) | REQ-LLM-001, REQ-LLM-002, REQ-LLM-004 |
 | [ ] 04 | CLI Interface (REPL + headless mode) | [task-04-cli-interface.md](../specs/task-04-cli-interface.md) | REQ-CLI-001, REQ-CLI-002, REQ-CLI-003, REQ-CLI-004 |
 | [ ] 05 | Tool Calling Framework (registry + dispatch) | [task-05-tool-framework.md](../specs/task-05-tool-framework.md) | REQ-TOOL-001 |
