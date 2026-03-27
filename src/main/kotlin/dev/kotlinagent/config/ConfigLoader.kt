@@ -70,6 +70,20 @@ object ConfigLoader {
                     local.contextWindowWarningThreshold,
                     default = default.contextWindowWarningThreshold,
                 ),
+            inputTokenRate =
+                pickDouble(
+                    global.inputTokenRate,
+                    project.inputTokenRate,
+                    local.inputTokenRate,
+                    default = default.inputTokenRate,
+                ),
+            outputTokenRate =
+                pickDouble(
+                    global.outputTokenRate,
+                    project.outputTokenRate,
+                    local.outputTokenRate,
+                    default = default.outputTokenRate,
+                ),
         )
     }
 

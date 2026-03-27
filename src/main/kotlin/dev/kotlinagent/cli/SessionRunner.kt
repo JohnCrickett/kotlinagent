@@ -1,9 +1,9 @@
 package dev.kotlinagent.cli
 
 import dev.kotlinagent.config.AgentConfig
-import dev.kotlinagent.llm.LlmResponse
 import dev.kotlinagent.llm.Message
 import dev.kotlinagent.llm.Role
+import dev.kotlinagent.llm.TokenTracker
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
 
@@ -12,10 +12,13 @@ class SessionRunner(
     private val llmClient: LlmClient,
     private val outputWriter: (String) -> Unit = { print(it) },
     private val systemPrompt: String = "You are a helpful coding assistant.",
+    val tokenTracker: TokenTracker =
+        TokenTracker(
+            inputTokenRate = config.inputTokenRate,
+            outputTokenRate = config.outputTokenRate,
+        ),
 ) {
     private val conversationHistory = mutableListOf<Message>()
-    private var totalPromptTokens = 0
-    private var totalCompletionTokens = 0
 
     suspend fun runHeadless(prompt: String) {
         conversationHistory.add(Message(role = Role.USER, content = prompt))
@@ -23,7 +26,7 @@ class SessionRunner(
         val response = llmClient.generateContent(conversationHistory, systemPrompt)
         outputWriter(response.text)
 
-        trackUsage(response)
+        tokenTracker.recordUsage(response.usageMetadata)
     }
 
     suspend fun runInteractive(inputReader: () -> String?) {
@@ -40,28 +43,14 @@ class SessionRunner(
                 .onEach { chunk ->
                     outputWriter(chunk.text)
                     fullResponse.append(chunk.text)
-                    trackUsage(chunk)
+                    tokenTracker.recordUsage(chunk.usageMetadata)
                 }
                 .collect()
 
             outputWriter("\n")
             conversationHistory.add(Message(role = Role.MODEL, content = fullResponse.toString()))
 
-            outputWriter(
-                StatusLine.format(
-                    model = config.model,
-                    promptTokens = totalPromptTokens,
-                    completionTokens = totalCompletionTokens,
-                    cost = 0.0,
-                ) + "\n",
-            )
-        }
-    }
-
-    private fun trackUsage(response: LlmResponse) {
-        response.usageMetadata?.let {
-            totalPromptTokens += it.promptTokenCount
-            totalCompletionTokens += it.candidatesTokenCount
+            outputWriter(tokenTracker.formatSessionStats(config.model) + "\n")
         }
     }
 }

@@ -11,6 +11,8 @@ data class AgentConfig(
     val skillDirectories: List<String> = emptyList(),
     val contextWindowMax: Int = 128_000,
     val contextWindowWarningThreshold: Double = 0.8,
+    val inputTokenRate: Double = 0.15 / 1_000_000,
+    val outputTokenRate: Double = 0.60 / 1_000_000,
 )
 
 @Serializable
