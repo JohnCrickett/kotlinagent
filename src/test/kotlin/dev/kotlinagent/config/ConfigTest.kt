@@ -21,7 +21,7 @@ class ConfigTest {
     fun `default config has sensible defaults`() {
         val config = AgentConfig()
         assertEquals("", config.apiKey)
-        assertEquals("gemini-2.0-flash", config.model)
+        assertEquals("gemini-2.5-flash", config.model)
         assertTrue(config.permissionModes.isEmpty())
         assertTrue(config.mcpServers.isEmpty())
         assertTrue(config.skillDirectories.isEmpty())
@@ -112,6 +112,7 @@ class ConfigTest {
                     globalConfigPath = globalDir.resolve("config"),
                     projectConfigPath = projectDir.resolve("config"),
                     localConfigPath = localDir.resolve("config.local"),
+                    envProvider = { null },
                 )
 
             // local model overrides (non-empty)
@@ -134,6 +135,7 @@ class ConfigTest {
                     globalConfigPath = tempDir.resolve("a"),
                     projectConfigPath = tempDir.resolve("b"),
                     localConfigPath = tempDir.resolve("c"),
+                    envProvider = { null },
                 )
             assertEquals(AgentConfig(), merged)
         } finally {
@@ -202,6 +204,50 @@ class ConfigTest {
 
             assertEquals("deny", merged.permissionModes["bash"])
             assertEquals("allow", merged.permissionModes["file_read"])
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `GEMINI_API_KEY env var overrides config file apiKey`() {
+        val tempDir = Files.createTempDirectory("agent-config-test")
+        try {
+            val dir = tempDir.resolve(".agent").createDirectories()
+            val globalConfig = AgentConfig(apiKey = "file-key")
+            dir.resolve("config").writeText(json.encodeToString(globalConfig))
+
+            val merged =
+                ConfigLoader.loadAndMerge(
+                    globalConfigPath = dir.resolve("config"),
+                    projectConfigPath = dir.resolve("missing"),
+                    localConfigPath = dir.resolve("missing"),
+                    envProvider = { if (it == "GEMINI_API_KEY") "env-key" else null },
+                )
+
+            assertEquals("env-key", merged.apiKey)
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `empty GEMINI_API_KEY env var does not override config`() {
+        val tempDir = Files.createTempDirectory("agent-config-test")
+        try {
+            val dir = tempDir.resolve(".agent").createDirectories()
+            val globalConfig = AgentConfig(apiKey = "file-key")
+            dir.resolve("config").writeText(json.encodeToString(globalConfig))
+
+            val merged =
+                ConfigLoader.loadAndMerge(
+                    globalConfigPath = dir.resolve("config"),
+                    projectConfigPath = dir.resolve("missing"),
+                    localConfigPath = dir.resolve("missing"),
+                    envProvider = { if (it == "GEMINI_API_KEY") "" else null },
+                )
+
+            assertEquals("file-key", merged.apiKey)
         } finally {
             tempDir.toFile().deleteRecursively()
         }

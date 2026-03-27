@@ -22,12 +22,26 @@ object ConfigLoader {
         globalConfigPath: Path = defaultGlobalPath,
         projectConfigPath: Path = defaultProjectPath,
         localConfigPath: Path = defaultLocalPath,
+        envProvider: (String) -> String? = { System.getenv(it) },
     ): AgentConfig {
         val global = loadFromFile(globalConfigPath) ?: AgentConfig()
         val project = loadFromFile(projectConfigPath) ?: AgentConfig()
         val local = loadFromFile(localConfigPath) ?: AgentConfig()
 
-        return merge(global, project, local)
+        val merged = merge(global, project, local)
+        return applyEnvOverrides(merged, envProvider)
+    }
+
+    private fun applyEnvOverrides(
+        config: AgentConfig,
+        envProvider: (String) -> String?,
+    ): AgentConfig {
+        val envApiKey = envProvider("GEMINI_API_KEY")
+        return if (!envApiKey.isNullOrEmpty()) {
+            config.copy(apiKey = envApiKey)
+        } else {
+            config
+        }
     }
 
     private fun merge(

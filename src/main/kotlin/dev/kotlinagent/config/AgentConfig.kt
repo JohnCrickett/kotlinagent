@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AgentConfig(
     val apiKey: String = "",
-    val model: String = "gemini-2.0-flash",
+    val model: String = "gemini-2.5-flash",
     val permissionModes: Map<String, String> = emptyMap(),
     val mcpServers: List<McpServerConfig> = emptyList(),
     val skillDirectories: List<String> = emptyList(),
