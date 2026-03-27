@@ -7,6 +7,7 @@ import dev.kotlinagent.llm.TokenTracker
 import dev.kotlinagent.llm.ToolCall
 import dev.kotlinagent.llm.ToolCallContent
 import dev.kotlinagent.llm.ToolResponseContent
+import dev.kotlinagent.session.SessionStore
 import dev.kotlinagent.tool.PermissionChecker
 import dev.kotlinagent.tool.PermissionResult
 import dev.kotlinagent.tool.ToolRegistry
@@ -28,10 +29,21 @@ class SessionRunner(
     private val headless: Boolean = false,
     private val permissionPrompter: (toolName: String, arguments: JsonObject) -> Boolean = { _, _ -> true },
     private val agentsMdContent: String? = null,
+    private val sessionStore: SessionStore? = null,
+    private val resumeSessionId: String? = null,
 ) {
     private val conversationHistory = mutableListOf<Message>()
     private var agentsMdInjected = false
     private val permissionChecker = PermissionChecker(config, headless)
+
+    init {
+        if (resumeSessionId != null && sessionStore != null) {
+            val loaded = sessionStore.load(resumeSessionId)
+            if (loaded != null) {
+                conversationHistory.addAll(loaded.messages)
+            }
+        }
+    }
 
     private fun injectAgentsMd() {
         if (!agentsMdInjected && agentsMdContent != null) {
@@ -61,6 +73,7 @@ class SessionRunner(
 
             executeToolCalls(response.toolCalls)
         }
+        saveSession()
     }
 
     suspend fun runInteractive(inputReader: () -> String?) {
@@ -98,6 +111,13 @@ class SessionRunner(
             }
 
             outputWriter(tokenTracker.formatSessionStats(config.model) + "\n")
+        }
+        saveSession()
+    }
+
+    private fun saveSession() {
+        if (sessionStore != null && conversationHistory.isNotEmpty()) {
+            sessionStore.save(conversationHistory)
         }
     }
 

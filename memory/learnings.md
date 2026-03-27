@@ -21,3 +21,7 @@
 - Permission modes in config: `"allow"`, `"deny"`, `"ask"` — unknown tools default to PROMPT
 - `AgentsMdLoader` in `dev.kotlinagent.config` — loads AGENTS.md from working directory or config override path
 - `SessionRunner` accepts `agentsMdContent: String?` — injected as first user message with "Project instructions from AGENTS.md:" prefix
+- `SessionStore` in `dev.kotlinagent.session` — saves/loads/lists sessions as JSON files; uses `SerializableMessage` wrappers for kotlinx.serialization
+- `SessionRunner` accepts `sessionStore: SessionStore?` and `resumeSessionId: String?` — auto-saves on exit, restores history on resume
+- Sessions stored at `~/.agent/sessions/` with UUID-based filenames; each file contains `SessionData` (id, timestamp, messages)
+- `LlmClient` interface uses `String?` for `systemPrompt` — overriding implementations must match nullable signature

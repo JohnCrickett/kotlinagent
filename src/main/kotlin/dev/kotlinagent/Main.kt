@@ -5,6 +5,7 @@ import dev.kotlinagent.cli.SessionRunner
 import dev.kotlinagent.config.AgentsMdLoader
 import dev.kotlinagent.config.ConfigLoader
 import dev.kotlinagent.llm.GeminiClient
+import dev.kotlinagent.session.SessionStore
 import dev.kotlinagent.tool.BashTool
 import dev.kotlinagent.tool.FileEditTool
 import dev.kotlinagent.tool.FileReadTool
@@ -41,6 +42,11 @@ fun main(args: Array<String>) {
             configOverridePath = config.agentsMdPath.ifEmpty { null },
         )
 
+    val sessionStore =
+        SessionStore(
+            Path.of(System.getProperty("user.home"), ".agent", "sessions"),
+        )
+
     val llmClient = GeminiClient(config)
     val runner =
         SessionRunner(
@@ -54,6 +60,8 @@ fun main(args: Array<String>) {
                 answer == "y" || answer == "yes"
             },
             agentsMdContent = agentsMdContent,
+            sessionStore = sessionStore,
+            resumeSessionId = opts.resumeSessionId,
         )
 
     runBlocking {
