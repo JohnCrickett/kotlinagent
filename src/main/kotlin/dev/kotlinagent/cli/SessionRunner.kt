@@ -110,11 +110,11 @@ class SessionRunner(
                 if (skill != null) {
                     conversationHistory.add(Message(role = Role.USER, content = skill.prompt))
                 } else {
-                    outputWriter("Unknown skill: /$skillName\n")
+                    outputWriter(Ansi.red("Unknown skill: /$skillName") + "\n")
                     continue
                 }
             } else if (trimmed.startsWith("/") && skillLoader == null) {
-                outputWriter("Unknown skill: $trimmed\n")
+                outputWriter(Ansi.red("Unknown skill: $trimmed") + "\n")
                 continue
             } else {
                 conversationHistory.add(Message(role = Role.USER, content = input))
@@ -145,7 +145,7 @@ class SessionRunner(
                 executeToolCalls(allToolCalls)
             }
 
-            outputWriter(tokenTracker.formatSessionStats(config.model) + "\n")
+            outputWriter(Ansi.dim(tokenTracker.formatSessionStats(config.model)) + "\n")
         }
         saveSession()
     }
@@ -160,7 +160,11 @@ class SessionRunner(
 
     private fun saveSession() {
         if (sessionStore != null && conversationHistory.isNotEmpty()) {
-            sessionStore.save(conversationHistory)
+            try {
+                sessionStore.save(conversationHistory)
+            } catch (_: Exception) {
+                // Session save is best-effort; don't crash on permission or I/O errors
+            }
         }
     }
 
@@ -179,6 +183,9 @@ class SessionRunner(
         // Execute each tool and collect responses (with permission checks)
         val toolResponses =
             toolCalls.map { tc ->
+                if (!headless) {
+                    outputWriter(Ansi.dim("  [tool: ${tc.name}]") + "\n")
+                }
                 val tool = toolRegistry.get(tc.name)
                 if (tool == null) {
                     ToolResponseContent(

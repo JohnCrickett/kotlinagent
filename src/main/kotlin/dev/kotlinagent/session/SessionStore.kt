@@ -7,6 +7,7 @@ import dev.kotlinagent.llm.ToolResponseContent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 
@@ -68,6 +69,7 @@ class SessionStore(private val baseDir: Path) {
                 timestamp = System.currentTimeMillis(),
                 messages = messages.map { it.toSerializable() },
             )
+        Files.createDirectories(baseDir)
         val file = baseDir.resolve("$sessionId.json").toFile()
         file.writeText(json.encodeToString(SessionData.serializer(), sessionData))
         return sessionId

@@ -25,6 +25,9 @@ dependencies {
     implementation("io.ktor:ktor-client-content-negotiation:3.1.1")
     implementation("io.ktor:ktor-serialization-kotlinx-json:3.1.1")
 
+    // SLF4J no-op logger (silences Ktor/JLine warnings)
+    implementation("org.slf4j:slf4j-nop:2.0.16")
+
     // JLine (terminal input)
     implementation("org.jline:jline:3.28.0")
 

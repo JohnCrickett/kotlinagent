@@ -1,5 +1,6 @@
 package dev.kotlinagent
 
+import dev.kotlinagent.cli.Ansi
 import dev.kotlinagent.cli.CliOptions
 import dev.kotlinagent.cli.SessionRunner
 import dev.kotlinagent.config.AgentsMdLoader
@@ -19,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.jline.reader.EndOfFileException
 import org.jline.reader.LineReaderBuilder
 import org.jline.reader.UserInterruptException
+import org.jline.terminal.TerminalBuilder
 import java.nio.file.Path
 
 fun main(args: Array<String>) {
@@ -76,7 +78,7 @@ fun main(args: Array<String>) {
             toolRegistry = toolRegistry,
             headless = opts.headless,
             permissionPrompter = { toolName, arguments ->
-                print("Allow tool '$toolName' with arguments $arguments? [y/N] ")
+                print(Ansi.yellow("Allow tool '$toolName' with arguments $arguments? [y/N] "))
                 val answer = readlnOrNull()?.trim()?.lowercase()
                 answer == "y" || answer == "yes"
             },
@@ -96,10 +98,11 @@ fun main(args: Array<String>) {
                 val prompt = opts.prompt ?: readlnOrNull() ?: return@runBlocking
                 runner.runHeadless(prompt)
             } else {
-                val lineReader = LineReaderBuilder.builder().build()
+                val terminal = TerminalBuilder.builder().dumb(true).build()
+                val lineReader = LineReaderBuilder.builder().terminal(terminal).build()
                 runner.runInteractive {
                     try {
-                        lineReader.readLine("> ")
+                        lineReader.readLine(Ansi.bold(Ansi.green("> ")))
                     } catch (e: UserInterruptException) {
                         null
                     } catch (e: EndOfFileException) {
