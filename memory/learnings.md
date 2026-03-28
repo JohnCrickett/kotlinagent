@@ -40,3 +40,6 @@
 - `McpServerInterface` allows `McpTool` to be tested with `FakeMcpServer` without real process management
 - Json config for MCP: `encodeDefaults = true` + `explicitNulls = false` ensures `jsonrpc` field is always serialized while null optional params are omitted
 - MCP tests use bash scripts with python3 JSON parsing to simulate MCP servers responding to JSON-RPC requests
+- `SubagentTool` in `dev.kotlinagent.tool` — implements `Tool` interface, spawns independent `SessionRunner` in headless mode with its own conversation context
+- Subagent child registries clone parent tools and re-register `SubagentTool` with incremented depth for nesting control
+- `AgentConfig.maxSubagentDepth` (default 3) controls nesting limit; `SubagentTool.currentDepth` tracks current level

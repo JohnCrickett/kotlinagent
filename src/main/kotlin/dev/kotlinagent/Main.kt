@@ -13,6 +13,7 @@ import dev.kotlinagent.tool.FileEditTool
 import dev.kotlinagent.tool.FileReadTool
 import dev.kotlinagent.tool.GlobTool
 import dev.kotlinagent.tool.GrepTool
+import dev.kotlinagent.tool.SubagentTool
 import dev.kotlinagent.tool.ToolRegistry
 import kotlinx.coroutines.runBlocking
 import org.jline.reader.EndOfFileException
@@ -61,6 +62,13 @@ fun main(args: Array<String>) {
     val mcpManager = McpManager(config.mcpServers)
 
     val llmClient = GeminiClient(config)
+    toolRegistry.register(
+        SubagentTool(
+            config = config,
+            llmClient = llmClient,
+            parentToolRegistry = toolRegistry,
+        ),
+    )
     val runner =
         SessionRunner(
             config = config,

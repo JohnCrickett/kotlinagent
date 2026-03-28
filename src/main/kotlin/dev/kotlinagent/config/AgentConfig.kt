@@ -14,6 +14,7 @@ data class AgentConfig(
     val inputTokenRate: Double = 0.15 / 1_000_000,
     val outputTokenRate: Double = 0.60 / 1_000_000,
     val agentsMdPath: String = "",
+    val maxSubagentDepth: Int = 3,
 )
 
 @Serializable
