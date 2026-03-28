@@ -27,6 +27,10 @@ class FileEditTool(private val workingDirectory: File = File(".")) : Tool {
         val newString = arguments["new_string"]!!.jsonPrimitive.content
         val replaceAll = arguments["replace_all"]?.jsonPrimitive?.boolean ?: false
 
+        if (oldString.isEmpty()) {
+            return ToolResult(output = "Error: old_string must not be empty", isError = true)
+        }
+
         val file = resolveFile(filePath)
 
         if (!file.exists()) {

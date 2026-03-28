@@ -12,6 +12,7 @@ import dev.kotlinagent.skill.SkillLoader
 import dev.kotlinagent.tool.BashTool
 import dev.kotlinagent.tool.FileEditTool
 import dev.kotlinagent.tool.FileReadTool
+import dev.kotlinagent.tool.FileWriteTool
 import dev.kotlinagent.tool.GlobTool
 import dev.kotlinagent.tool.GrepTool
 import dev.kotlinagent.tool.SubagentTool
@@ -21,10 +22,12 @@ import org.jline.reader.EndOfFileException
 import org.jline.reader.LineReaderBuilder
 import org.jline.reader.UserInterruptException
 import org.jline.terminal.TerminalBuilder
+import java.io.File
 import java.nio.file.Path
 
 fun main(args: Array<String>) {
     val opts = CliOptions.parse(args)
+    val workingDir = File(System.getProperty("user.working.dir", System.getProperty("user.dir")))
 
     val config =
         if (opts.configPath != null) {
@@ -35,11 +38,12 @@ fun main(args: Array<String>) {
 
     val toolRegistry =
         ToolRegistry().apply {
-            register(BashTool())
-            register(FileReadTool())
-            register(FileEditTool())
-            register(GlobTool())
-            register(GrepTool())
+            register(BashTool(workingDir))
+            register(FileReadTool(workingDir))
+            register(FileEditTool(workingDir))
+            register(FileWriteTool(workingDir))
+            register(GlobTool(workingDir))
+            register(GrepTool(workingDir))
         }
 
     val agentsMdContent =

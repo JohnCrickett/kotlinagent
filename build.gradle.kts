@@ -60,4 +60,6 @@ application {
 
 tasks.named<JavaExec>("run") {
     standardInput = System.`in`
+    // Pass the user's actual working directory so tools resolve paths correctly
+    systemProperty("user.working.dir", System.getProperty("user.dir"))
 }
