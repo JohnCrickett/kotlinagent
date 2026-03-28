@@ -34,3 +34,9 @@
 - `SessionRunner` accepts optional `skillLoader: SkillLoader?` — handles `/skillname` commands in interactive mode, injects skill prompt into conversation, includes skill list in system prompt
 - `AgentConfig.skillDirectories` provides additional skill directory paths
 - `FakeLlmClient` captures `systemPrompts` list alongside `calls` for testing system prompt content
+- MCP support: `McpServer` in `dev.kotlinagent.mcp` manages child processes via JSON-RPC 2.0 over stdio; `McpTool` wraps MCP tools as `Tool` instances; `McpManager` orchestrates server lifecycle
+- MCP tool names are namespaced as `mcp__{serverName}__{toolName}` to avoid collisions with built-in tools
+- `McpServerConfig` has `name`, `command`, `args`, `env` fields (changed from old `name`/`url` format)
+- `McpServerInterface` allows `McpTool` to be tested with `FakeMcpServer` without real process management
+- Json config for MCP: `encodeDefaults = true` + `explicitNulls = false` ensures `jsonrpc` field is always serialized while null optional params are omitted
+- MCP tests use bash scripts with python3 JSON parsing to simulate MCP servers responding to JSON-RPC requests

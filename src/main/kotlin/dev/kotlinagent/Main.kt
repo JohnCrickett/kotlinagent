@@ -5,6 +5,7 @@ import dev.kotlinagent.cli.SessionRunner
 import dev.kotlinagent.config.AgentsMdLoader
 import dev.kotlinagent.config.ConfigLoader
 import dev.kotlinagent.llm.GeminiClient
+import dev.kotlinagent.mcp.McpManager
 import dev.kotlinagent.session.SessionStore
 import dev.kotlinagent.skill.SkillLoader
 import dev.kotlinagent.tool.BashTool
@@ -57,6 +58,8 @@ fun main(args: Array<String>) {
         )
     skillLoader.discoverSkills()
 
+    val mcpManager = McpManager(config.mcpServers)
+
     val llmClient = GeminiClient(config)
     val runner =
         SessionRunner(
@@ -76,20 +79,28 @@ fun main(args: Array<String>) {
         )
 
     runBlocking {
-        if (opts.headless) {
-            val prompt = opts.prompt ?: readlnOrNull() ?: return@runBlocking
-            runner.runHeadless(prompt)
-        } else {
-            val lineReader = LineReaderBuilder.builder().build()
-            runner.runInteractive {
-                try {
-                    lineReader.readLine("> ")
-                } catch (e: UserInterruptException) {
-                    null
-                } catch (e: EndOfFileException) {
-                    null
+        // Start MCP servers and register their tools
+        mcpManager.startAll()
+        mcpManager.registerTools(toolRegistry)
+
+        try {
+            if (opts.headless) {
+                val prompt = opts.prompt ?: readlnOrNull() ?: return@runBlocking
+                runner.runHeadless(prompt)
+            } else {
+                val lineReader = LineReaderBuilder.builder().build()
+                runner.runInteractive {
+                    try {
+                        lineReader.readLine("> ")
+                    } catch (e: UserInterruptException) {
+                        null
+                    } catch (e: EndOfFileException) {
+                        null
+                    }
                 }
             }
+        } finally {
+            mcpManager.shutdownAll()
         }
     }
 }

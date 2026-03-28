@@ -19,5 +19,7 @@ data class AgentConfig(
 @Serializable
 data class McpServerConfig(
     val name: String,
-    val url: String,
+    val command: String,
+    val args: List<String> = emptyList(),
+    val env: Map<String, String> = emptyMap(),
 )

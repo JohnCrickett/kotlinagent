@@ -16,7 +16,7 @@
 | [x] 12 | Conversation History | [task-12-conversation-history.md](../specs/task-12-conversation-history.md) | REQ-HIST-001, REQ-HIST-002, REQ-HIST-003 |
 | [x] 13 | Context Window Management | [task-13-context-management.md](../specs/task-13-context-management.md) | REQ-CTX-001, REQ-CTX-002, REQ-CTX-003 |
 | [x] 14 | Skills System | [task-14-skills.md](../specs/task-14-skills.md) | REQ-SKILL-001, REQ-SKILL-002, REQ-SKILL-003 |
-| [ ] 15 | MCP Support | [task-15-mcp.md](../specs/task-15-mcp.md) | REQ-MCP-001, REQ-MCP-002, REQ-MCP-003, REQ-MCP-004 |
+| [x] 15 | MCP Support | [task-15-mcp.md](../specs/task-15-mcp.md) | REQ-MCP-001, REQ-MCP-002, REQ-MCP-003, REQ-MCP-004 |
 | [ ] 16 | Subagents | [task-16-subagents.md](../specs/task-16-subagents.md) | REQ-SUB-001, REQ-SUB-002, REQ-SUB-003 |
 
 ## Dependency Order

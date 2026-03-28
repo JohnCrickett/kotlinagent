@@ -36,7 +36,7 @@ class ConfigTest {
                 apiKey = "test-key",
                 model = "gemini-pro",
                 permissionModes = mapOf("bash" to "ask"),
-                mcpServers = listOf(McpServerConfig("server1", "http://localhost:8080")),
+                mcpServers = listOf(McpServerConfig("server1", command = "mcp-server1")),
                 skillDirectories = listOf("/home/user/.agent/skills"),
                 contextWindowMax = 200_000,
                 contextWindowWarningThreshold = 0.9,
@@ -151,14 +151,14 @@ class ConfigTest {
 
             val globalConfig =
                 AgentConfig(
-                    mcpServers = listOf(McpServerConfig("global-server", "http://global:8080")),
+                    mcpServers = listOf(McpServerConfig("global-server", command = "mcp-global")),
                     skillDirectories = listOf("/global/skills"),
                 )
             dir.resolve("global").writeText(json.encodeToString(globalConfig))
 
             val projectConfig =
                 AgentConfig(
-                    mcpServers = listOf(McpServerConfig("project-server", "http://project:8080")),
+                    mcpServers = listOf(McpServerConfig("project-server", command = "mcp-project")),
                     skillDirectories = listOf("/project/skills"),
                 )
             dir.resolve("project").writeText(json.encodeToString(projectConfig))
@@ -265,8 +265,8 @@ class ConfigTest {
                     permissionModes = mapOf("bash" to "ask", "file_write" to "deny"),
                     mcpServers =
                         listOf(
-                            McpServerConfig("server1", "http://localhost:8080"),
-                            McpServerConfig("server2", "http://localhost:9090"),
+                            McpServerConfig("server1", command = "mcp-server1"),
+                            McpServerConfig("server2", command = "mcp-server2"),
                         ),
                     skillDirectories = listOf("/skills/a", "/skills/b"),
                     contextWindowMax = 256_000,
@@ -283,7 +283,7 @@ class ConfigTest {
             assertEquals("deny", loaded.permissionModes["file_write"])
             assertEquals(2, loaded.mcpServers.size)
             assertEquals("server1", loaded.mcpServers[0].name)
-            assertEquals("http://localhost:9090", loaded.mcpServers[1].url)
+            assertEquals("mcp-server2", loaded.mcpServers[1].command)
             assertEquals(2, loaded.skillDirectories.size)
             assertEquals(256_000, loaded.contextWindowMax)
             assertEquals(0.75, loaded.contextWindowWarningThreshold)
